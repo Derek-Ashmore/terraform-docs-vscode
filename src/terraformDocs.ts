@@ -4,21 +4,19 @@ const path = require('path');
 import * as settings from './settings';
 import * as fileUtils from './fileUtils';
 
-const { execSync } = require('child_process');
-const shell = function(cmd : string) {
-    execSync(cmd, { encoding: 'utf8' });
-};
+const { execFileSync } = require('child_process');
 
 export function execTerraformDocs(folder: string){
     console.log(vscode.workspace.getConfiguration(settings.configuration));
-    let command = formatCommandExcecublePortion(settings.terraformDocsBinaryLocation(), settings.terraformDocsExecutable());
-    
-    if (!configurationExists(folder)){
-        command = command.concat(' ', 'markdown table --output-file README.md');
-    }
-    command = command.concat(' ', folder);
+    const executable = formatCommandExcecublePortion(settings.terraformDocsBinaryLocation(), settings.terraformDocsExecutable());
+    const args: string[] = [];
 
-    return execTerraformDocsLocal(folder, command);
+    if (!configurationExists(folder)){
+        args.push('markdown', 'table', '--output-file', 'README.md');
+    }
+    args.push(folder);
+
+    return execTerraformDocsLocal(executable, args);
 }
 
 export function terraformDocsInstalled(folder: string, executable: string){
@@ -49,13 +47,16 @@ export type ExecutionResult = {
     error: string
 };
 
-function execTerraformDocsLocal(folder: string, command: string){
+function execTerraformDocsLocal(executable: string, args: string[]){
     let result: ExecutionResult = {
         success: true,
         error: ''
     };
 
-    try{ shell(`${command}`); return result;}
+    try {
+        execFileSync(executable, args, { encoding: 'utf8' });
+        return result;
+    }
     catch(error){
         result.success = false;
         console.error(error);
