@@ -30,6 +30,22 @@ suite('Extension Test Suite', () => {
 		assert.strictEqual(true, fs.existsSync(testFolder.concat('/sample-terraform/README.md')));
 		assert.strictEqual(true, fs.existsSync(testFolder.concat('/sample-terraform-plus-config/README.md')));
 	});
+	for (const sample of ['sample-terraform', 'sample-terraform-plus-config']) {
+		test(`generates documentation for ${sample} in a folder with spaces`, () => {
+			const folder = fs.mkdtempSync(path.join(testFolder, 'module with spaces-'));
+			try {
+				fs.copyFileSync(path.join(testFolder, sample, 'collection-ops.tf'), path.join(folder, 'collection-ops.tf'));
+				if (sample === 'sample-terraform-plus-config') {
+					fs.copyFileSync(path.join(testFolder, sample, '.terraform-docs.yml'), path.join(folder, '.terraform-docs.yml'));
+				}
+				const result = terraformDocs.execTerraformDocs(folder);
+				assert.strictEqual(result.success, true, result.error);
+				assert.ok(fs.existsSync(path.join(folder, 'README.md')));
+			} finally {
+				fs.rmSync(folder, { recursive: true, force: true });
+			}
+		});
+	}
 	test('configurationExists test', () => {
 		assert.strictEqual(false, terraformDocs.configurationExists(testFolder.concat('/sample-terraform')));
 		assert.strictEqual(true, terraformDocs.configurationExists(testFolder.concat('/sample-terraform-plus-config')));
